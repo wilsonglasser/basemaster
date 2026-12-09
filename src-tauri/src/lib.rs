@@ -179,6 +179,17 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .on_window_event(|window, event| {
+            #[cfg(target_os = "linux")]
+            if matches!(event, WindowEvent::Focused(true))
+                && window.label() == "main"
+                && std::env::var_os("WAYLAND_DISPLAY").is_some()
+            {
+                // Tao < 0.36 can leave Wayland titlebar hit targets stale
+                // after the initially hidden window is shown (tauri#11856).
+                let _ = window.set_resizable(false);
+                let _ = window.set_resizable(true);
+            }
+
             // Close-to-tray: while the MCP server is running, closing the
             // main window must NOT kill the process — a local MCP client
             // may still be connected. Hide to tray instead. With the MCP
